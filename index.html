@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Gemini 4 — Studio Explorer 3DGS Viewer (Orphanage Village MSc Model)</title>
 <style>
   :root {
@@ -15,14 +17,20 @@
     --text: #eef4ff;
     --muted: #93a7c4;
   }
-  * { box-sizing: border-box; user-select: none; }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    overflow: hidden; background: var(--bg);
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden; overscroll-behavior: none; background: var(--bg);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: var(--text);
   }
-  #glcanvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #glcanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   #glcanvas:active { cursor: grabbing; }
 
   body.clean-capture .hud-top,
@@ -31,6 +39,7 @@
   body.clean-capture .joystick-wrap,
   body.clean-capture .top-right-tools,
   body.clean-capture .landmark-card,
+  body.clean-capture .drawer-backdrop,
   body.clean-capture .focus-ring {
     display: none !important;
   }
@@ -39,6 +48,7 @@
     position: fixed; top: 10px; left: 12px; right: 12px;
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 12px; padding: 8px 14px;
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between;
     gap: 12px; z-index: 30;
@@ -47,6 +57,7 @@
   .title-block { flex: 0 0 auto; min-width: 0; }
   .title-block h1 {
     margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px; color: #f8fbff; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
   }
   .title-block .sub {
     font-size: 10.5px; color: var(--accent); margin-top: 2px; white-space: nowrap;
@@ -54,6 +65,7 @@
   .presets-row {
     display: flex; flex-wrap: nowrap; gap: 5px; align-items: center;
     overflow-x: auto; max-width: 100%; padding-bottom: 1px;
+    -webkit-overflow-scrolling: touch;
   }
   .presets-row::-webkit-scrollbar { height: 4px; }
   .presets-row::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 3px; }
@@ -64,8 +76,10 @@
     border: 1px solid rgba(130, 170, 230, 0.25);
     border-radius: 7px; padding: 6px 10px; font-size: 11.5px; font-weight: 600;
     cursor: pointer; transition: all 0.14s ease;
+    touch-action: manipulation;
   }
   .btn:hover { background: rgba(45, 68, 105, 0.95); border-color: var(--accent); color: #fff; }
+  .btn:active { transform: scale(0.97); }
   .btn.active {
     background: linear-gradient(135deg, #0284c7, #0ea5e9);
     border-color: #7dd3fc; color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
@@ -75,11 +89,22 @@
     border-color: #86efac;
   }
 
+  .drawer-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(5, 8, 15, 0.56);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+  }
+  .mobile-only { display: none; }
+
   .panel-left {
     position: fixed; top: 68px; left: 12px; width: 304px;
     max-height: calc(100vh - 144px); overflow-y: auto;
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 12px; padding: 12px 13px;
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px); z-index: 25;
     box-shadow: 0 10px 32px rgba(0, 0, 0, 0.52);
   }
@@ -124,7 +149,7 @@
   .ctrl-row { margin-bottom: 9px; }
   .ctrl-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; color: #dce7f7; }
   .ctrl-val { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; touch-action: pan-x; }
   select {
     width: 100%; padding: 6px 8px; border-radius: 7px;
     background: rgba(15, 23, 38, 0.95); color: #eef4ff;
@@ -140,15 +165,20 @@
   }
   .compass-box {
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 7px 10px; backdrop-filter: blur(12px);
+    padding: 7px 10px;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     display: flex; align-items: center; gap: 9px; cursor: pointer;
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    touch-action: manipulation;
   }
   .compass-box:hover { border-color: var(--accent); }
   .fps-badge { font-size: 10.5px; font-weight: 700; color: #86efac; font-variant-numeric: tabular-nums; }
   .quick-bar {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 5px; backdrop-filter: blur(12px);
+    padding: 5px;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     display: flex; gap: 4px; align-items: center;
   }
   .quick-bar .btn { padding: 4px 8px; font-size: 11px; }
@@ -156,9 +186,11 @@
   .landmark-card {
     position: fixed; bottom: 68px; left: 326px; max-width: 360px;
     background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
-    padding: 9px 13px; backdrop-filter: blur(12px); z-index: 20;
+    padding: 9px 13px;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px); z-index: 20;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
-    transition: left 0.2s ease;
+    transition: left 0.2s ease, opacity 0.2s ease;
   }
   body.panel-collapsed .landmark-card { left: 12px; }
   .landmark-card .lm-title { font-size: 12px; font-weight: 700; color: #7dd3fc; margin-bottom: 2px; }
@@ -168,18 +200,35 @@
     position: fixed; left: 12px; right: 124px; bottom: 12px;
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 12px; padding: 8px 14px;
+    -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px); z-index: 20;
     display: flex; align-items: center; gap: 12px;
   }
-  #trajSlider { flex: 1; }
+  .traj-main-row {
+    display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  }
+  .traj-speed-row {
+    display: flex; align-items: center; gap: 7px; flex: 0 0 auto;
+    padding-left: 10px; border-left: 1px solid rgba(110, 155, 225, 0.2);
+  }
+  .traj-speed-lbl { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  #trajSpeed { width: 84px; margin: 0; }
+  .speed-pill {
+    padding: 3px 7px; font-size: 10.5px; min-width: 44px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .play-label-short { display: none; }
+  #trajSlider { flex: 1; min-width: 60px; margin: 0; }
   .traj-label {
-    font-size: 11.5px; color: #cfe2ff; min-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 11.5px; color: #cfe2ff; min-width: 190px; max-width: 240px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   .joystick-wrap {
     position: fixed; right: 14px; bottom: 12px; width: 94px; height: 94px;
     border-radius: 50%; background: rgba(14, 20, 32, 0.85);
     border: 2px solid rgba(56, 189, 248, 0.45);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px); z-index: 25;
     display: flex; align-items: center; justify-content: center; touch-action: none;
   }
@@ -191,6 +240,157 @@
   .joystick-cap {
     position: absolute; bottom: 5px; font-size: 8px; font-weight: 700;
     letter-spacing: 0.6px; color: #93c5fd; pointer-events: none;
+  }
+
+  @media (max-width: 900px) {
+    .mobile-only { display: inline-flex; align-items: center; justify-content: center; }
+    .desktop-only { display: none !important; }
+
+    .hud-top {
+      top: calc(8px + env(safe-area-inset-top));
+      left: calc(8px + env(safe-area-inset-left));
+      right: calc(8px + env(safe-area-inset-right));
+      padding: 7px 10px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      border-radius: 11px;
+    }
+    .title-block h1 { font-size: 12.5px; }
+    .title-block .sub { display: none; }
+    .presets-row { gap: 6px; scrollbar-width: none; padding-bottom: 0; }
+    .presets-row::-webkit-scrollbar { display: none; }
+    .presets-row .btn { padding: 6px 11px; font-size: 11.5px; min-height: 32px; }
+
+    .panel-left.collapsed {
+      position: fixed;
+      top: calc(86px + env(safe-area-inset-top));
+      left: calc(8px + env(safe-area-inset-left));
+      width: auto;
+      padding: 5px 8px;
+      border-radius: 10px;
+      z-index: 30;
+    }
+    .panel-left.collapsed .panel-toggle span { display: none; }
+    .panel-left.collapsed #btnTogglePanel { min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+
+    body:not(.panel-collapsed) .drawer-backdrop { display: block; }
+    .panel-left:not(.collapsed) {
+      position: fixed;
+      top: auto;
+      left: 0; right: 0; bottom: 0;
+      width: 100%;
+      max-height: 74dvh;
+      border-radius: 18px 18px 0 0;
+      padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+      z-index: 60;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.72);
+    }
+    .panel-left:not(.collapsed)::before {
+      content: "";
+      display: block;
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.45);
+      margin: 0 auto 10px;
+    }
+    .panel-left:not(.collapsed) .btn { min-height: 38px; }
+    .panel-left:not(.collapsed) select { font-size: 16px; min-height: 40px; }
+    .panel-left:not(.collapsed) input[type=range] { height: 28px; }
+
+    .top-right-tools {
+      top: calc(86px + env(safe-area-inset-top));
+      right: calc(8px + env(safe-area-inset-right));
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      z-index: 30;
+    }
+    .compass-box { padding: 5px 7px; gap: 5px; border-radius: 10px; min-height: 42px; }
+    .compass-box svg { width: 24px; height: 24px; }
+    .compass-word { display: none; }
+    .fps-badge { font-size: 10px; }
+    .quick-bar { padding: 4px; gap: 4px; border-radius: 10px; min-height: 42px; }
+    .quick-bar .btn { min-height: 32px; padding: 5px 9px; font-size: 11px; }
+
+    .hud-bottom {
+      left: calc(8px + env(safe-area-inset-left));
+      right: calc(8px + env(safe-area-inset-right));
+      bottom: calc(8px + env(safe-area-inset-bottom));
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+    .traj-main-row { gap: 8px; }
+    .play-label-full { display: none; }
+    .play-label-short { display: inline; }
+    #btnPlayTraj { padding: 6px 10px; font-size: 11.5px; min-height: 34px; flex: 0 0 auto; }
+    .traj-label { min-width: 0; max-width: 104px; font-size: 10.5px; text-align: right; flex: 0 1 auto; }
+    .traj-speed-row {
+      padding-left: 0; border-left: none;
+      padding-top: 5px; border-top: 1px solid rgba(110, 155, 225, 0.16);
+      gap: 8px;
+    }
+    #trajSpeed { flex: 1; width: auto; }
+    .speed-pill { min-height: 28px; padding: 4px 9px; font-size: 11px; }
+
+    .landmark-card {
+      left: calc(8px + env(safe-area-inset-left)) !important;
+      right: calc(8px + env(safe-area-inset-right));
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      max-width: none;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .landmark-card .lm-title { font-size: 11.5px; margin-bottom: 0; }
+    .landmark-card .lm-desc { display: none; }
+    body.mode-walk .landmark-card { right: calc(102px + env(safe-area-inset-right)); }
+    body.mobile-interacting .landmark-card { opacity: 0; pointer-events: none; }
+
+    .joystick-wrap {
+      display: none;
+      right: calc(12px + env(safe-area-inset-right));
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      width: 84px;
+      height: 84px;
+    }
+    body.mode-walk .joystick-wrap { display: flex; }
+    .joystick-knob { width: 30px; height: 30px; }
+  }
+
+  @media (max-width: 960px) and (max-height: 500px) {
+    .hud-top {
+      top: calc(6px + env(safe-area-inset-top));
+      padding: 5px 8px;
+      flex-direction: row;
+    }
+    .title-block { display: none; }
+    .panel-left.collapsed,
+    .top-right-tools {
+      top: calc(54px + env(safe-area-inset-top));
+    }
+    .panel-left:not(.collapsed) { max-height: 82dvh; }
+    .landmark-card { display: none !important; }
+    .hud-bottom {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+    }
+    .traj-label { max-width: 86px; }
+    .traj-speed-row {
+      padding-top: 0; border-top: none;
+      padding-left: 8px; border-left: 1px solid rgba(110, 155, 225, 0.2);
+      flex: 0 0 164px;
+    }
+    body.mode-walk .joystick-wrap {
+      bottom: calc(60px + env(safe-area-inset-bottom));
+      width: 76px; height: 76px;
+    }
   }
 
   .focus-ring {
@@ -258,18 +458,21 @@
       <text x="18" y="10.5" text-anchor="middle" font-size="6.5" font-weight="800" fill="#fca5a5">N</text>
     </svg>
     <div>
-      <div style="font-size:10px;font-weight:700;color:#cbd5e1;">COMPASS</div>
+      <div class="compass-word" style="font-size:10px;font-weight:700;color:#cbd5e1;">COMPASS</div>
       <div class="fps-badge" id="fpsBadge">-- FPS</div>
     </div>
   </div>
   <div class="quick-bar">
-    <button class="btn" id="btnZoomIn" title="Zoom In">Zoom +</button>
-    <button class="btn" id="btnZoomOut" title="Zoom Out">Zoom -</button>
+    <button class="btn mobile-only" id="btnQuickWalk" title="Toggle Walk / Orbit Mode">Walk</button>
+    <button class="btn desktop-only" id="btnZoomIn" title="Zoom In">Zoom +</button>
+    <button class="btn desktop-only" id="btnZoomOut" title="Zoom Out">Zoom -</button>
     <button class="btn" id="btnResetView" title="Reset View">Reset</button>
     <button class="btn" id="btnSavePng" title="Save Screenshot PNG">PNG</button>
-    <button class="btn" id="btnFullscreen" title="Toggle Fullscreen">Full</button>
+    <button class="btn desktop-only" id="btnFullscreen" title="Toggle Fullscreen">Full</button>
   </div>
 </div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
 
 <div class="landmark-card" id="landmarkCard">
   <div class="lm-title" id="lmTitle">2. South Ring Road &amp; Parking</div>
@@ -340,17 +543,24 @@
       <button class="btn" id="modeWalk">Walk / Fly</button>
     </div>
     <ul class="hint-list">
-      <li><b>Left-Drag:</b> Orbit 360&deg; &bull; <b>Right-Drag:</b> Pan</li>
-      <li><b>Scroll:</b> Smooth Zoom &bull; <b>WASD / Q,E:</b> Walk/Fly</li>
-      <li><b>Double-Click Model:</b> 3D Ray-Picked Focus</li>
+      <li><b>Drag / 1-Finger:</b> Orbit 360&deg; &bull; <b>Right-Drag / 2-Finger:</b> Pan</li>
+      <li><b>Scroll / Pinch:</b> Zoom &bull; <b>WASD / Joystick:</b> Walk/Fly</li>
+      <li><b>Double-Click / Tap:</b> 3D Ray-Picked Focus</li>
     </ul>
   </div>
 </div>
 
 <div class="hud-bottom">
-  <button class="btn" id="btnPlayTraj">&#9654; Play 4D Trajectory</button>
-  <input id="trajSlider" type="range" min="0" max="1" step="1" value="0" />
-  <div class="traj-label" id="trajLabel">Camera Station 1</div>
+  <div class="traj-main-row">
+    <button class="btn" id="btnPlayTraj"><span class="play-icon">&#9654;</span><span class="play-label-full"> Play 4D Trajectory</span><span class="play-label-short"> 4D</span></button>
+    <input id="trajSlider" type="range" min="0" max="1" step="1" value="0" />
+    <div class="traj-label" id="trajLabel">Camera Station 1</div>
+  </div>
+  <div class="traj-speed-row">
+    <span class="traj-speed-lbl">Speed</span>
+    <input id="trajSpeed" type="range" min="0.10" max="2.50" step="0.05" value="0.50" title="4D Trajectory Playback Speed" />
+    <button class="btn speed-pill" id="trajSpeedVal" title="Cycle Playback Speed">0.50x</button>
+  </div>
 </div>
 
 <div class="joystick-wrap" id="joystick">
@@ -401,18 +611,22 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
   }
 
   const SPLAT_COUNT = PACK_META.packed_splat_count;
-  const rawEl = document.getElementById("splat-b64-data");
-  const rawText = rawEl.textContent;
-  const splatBuffer = decodeBase64ChunksToArrayBuffer(rawText, SPLAT_COUNT * 32);
-  rawEl.textContent = "";
 
-  const f32View = new Float32Array(splatBuffer);
-  const u32View = new Uint32Array(splatBuffer);
-  const positionsForSort = new Float32Array(SPLAT_COUNT * 3);
-  for (let i = 0; i < SPLAT_COUNT; i++) {
-    positionsForSort[i * 3 + 0] = f32View[i * 8 + 0];
-    positionsForSort[i * 3 + 1] = f32View[i * 8 + 1];
-    positionsForSort[i * 3 + 2] = f32View[i * 8 + 2];
+  function extractPositionsForSort() {
+    const rawEl = document.getElementById("splat-b64-data");
+    const rawText = rawEl.textContent;
+    const splatBuffer = decodeBase64ChunksToArrayBuffer(rawText, SPLAT_COUNT * 32);
+    rawEl.textContent = "";
+
+    const f32View = new Float32Array(splatBuffer);
+    const u32View = new Uint32Array(splatBuffer);
+    const positionsForSort = new Float32Array(SPLAT_COUNT * 3);
+    for (let i = 0; i < SPLAT_COUNT; i++) {
+      positionsForSort[i * 3 + 0] = f32View[i * 8 + 0];
+      positionsForSort[i * 3 + 1] = f32View[i * 8 + 1];
+      positionsForSort[i * 3 + 2] = f32View[i * 8 + 2];
+    }
+    return { u32View, positionsForSort };
   }
 
   // ---------------------------------------------------------------------------
@@ -630,18 +844,23 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
 
   // Upload Splat RGBA32UI Texture (2 texels per splat, width=4096 supports 33M+ splats)
   const TEX_WIDTH = 4096;
-  const totalTexels = SPLAT_COUNT * 2;
-  const TEX_HEIGHT = Math.ceil(totalTexels / TEX_WIDTH);
-  const paddedU32 = new Uint32Array(TEX_WIDTH * TEX_HEIGHT * 4);
-  paddedU32.set(u32View);
-
   const splatTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, splatTex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, TEX_WIDTH, TEX_HEIGHT, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, paddedU32);
+  let positionsForSort;
+  {
+    const { u32View, positionsForSort: pSort } = extractPositionsForSort();
+    positionsForSort = pSort;
+    const totalTexels = SPLAT_COUNT * 2;
+    const TEX_HEIGHT = Math.ceil(totalTexels / TEX_WIDTH);
+    const paddedU32 = new Uint32Array(TEX_WIDTH * TEX_HEIGHT * 4);
+    paddedU32.set(u32View);
+
+    gl.bindTexture(gl.TEXTURE_2D, splatTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, TEX_WIDTH, TEX_HEIGHT, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, paddedU32);
+  }
 
   const splatVAO = gl.createVertexArray();
   gl.bindVertexArray(splatVAO);
@@ -881,6 +1100,8 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
   };
 
   function applyPreset(name, instant = false) {
+    stopTrajectory();
+    document.body.classList.remove("mobile-interacting");
     document.querySelectorAll("[data-preset]").forEach(b => {
       b.classList.toggle("active", b.dataset.preset === name);
     });
@@ -1011,11 +1232,23 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
 
   const panelLeft = document.getElementById("panelLeft");
   const btnTogglePanel = document.getElementById("btnTogglePanel");
-  btnTogglePanel.addEventListener("click", () => {
-    const collapsed = panelLeft.classList.toggle("collapsed");
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
+
+  function setPanelCollapsed(collapsed) {
+    panelLeft.classList.toggle("collapsed", collapsed);
     document.body.classList.toggle("panel-collapsed", collapsed);
-    btnTogglePanel.textContent = collapsed ? "Show Controls" : "Hide Controls";
+    if (window.innerWidth <= 900) {
+      btnTogglePanel.textContent = collapsed ? "Controls" : "Close";
+    } else {
+      btnTogglePanel.textContent = collapsed ? "Show Controls" : "Hide Controls";
+    }
+  }
+
+  btnTogglePanel.addEventListener("click", () => {
+    setPanelCollapsed(!panelLeft.classList.contains("collapsed"));
   });
+  drawerBackdrop.addEventListener("click", () => setPanelCollapsed(true));
+  if (window.innerWidth <= 900) setPanelCollapsed(true);
 
   function syncSlidersUI() {
     document.getElementById("splatScale").value = settings.splatScale;
@@ -1124,15 +1357,26 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
       a.click();
     });
   });
-  document.getElementById("btnFullscreen").addEventListener("click", () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-    else document.exitFullscreen().catch(() => {});
+  const btnFullscreen = document.getElementById("btnFullscreen");
+  if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
+    btnFullscreen.style.display = "none";
+  }
+  btnFullscreen.addEventListener("click", () => {
+    const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (req) Promise.resolve(req.call(document.documentElement)).catch(() => {});
+    } else if (exit) {
+      Promise.resolve(exit.call(document)).catch(() => {});
+    }
   });
 
-  // Camera dropdown & 4D trajectory scrubber
+  // Camera dropdown, 4D trajectory scrubber & playback rate control
   const camSelect = document.getElementById("camSelect");
   const trajSlider = document.getElementById("trajSlider");
   const trajLabel = document.getElementById("trajLabel");
+  const trajSpeedSlider = document.getElementById("trajSpeed");
+  const trajSpeedValEl = document.getElementById("trajSpeedVal");
   trajSlider.max = Math.max(0, CAM_DATA.cameras.length - 1);
 
   CAM_DATA.cameras.forEach((c, idx) => {
@@ -1142,9 +1386,44 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     camSelect.appendChild(opt);
   });
 
+  let playingTraj = false;
+  let trajPos = 0.0;
+  let trajSpeed = 0.50;
+  const btnPlay = document.getElementById("btnPlayTraj");
+
+  function updatePlayButtonUI() {
+    btnPlay.classList.toggle("active", playingTraj);
+    const full = playingTraj ? " Pause Trajectory" : " Play 4D Trajectory";
+    const short = playingTraj ? " Pause" : " 4D";
+    btnPlay.innerHTML = `<span class="play-icon">${playingTraj ? "&#9646;&#9646;" : "&#9654;"}</span><span class="play-label-full">${full}</span><span class="play-label-short">${short}</span>`;
+  }
+
+  function stopTrajectory() {
+    if (!playingTraj) return;
+    playingTraj = false;
+    updatePlayButtonUI();
+  }
+
+  function setPlaybackRate(rate) {
+    trajSpeed = Math.max(0.10, Math.min(2.50, Math.round(rate * 100) / 100));
+    trajSpeedSlider.value = trajSpeed.toFixed(2);
+    trajSpeedValEl.textContent = trajSpeed.toFixed(2) + "x";
+  }
+  setPlaybackRate(0.50);
+
+  trajSpeedSlider.addEventListener("input", e => {
+    setPlaybackRate(parseFloat(e.target.value));
+  });
+  const SPEED_STEPS = [0.25, 0.50, 1.00, 1.50, 2.00];
+  trajSpeedValEl.addEventListener("click", () => {
+    const next = SPEED_STEPS.find(s => s > trajSpeed + 0.03) ?? SPEED_STEPS[0];
+    setPlaybackRate(next);
+  });
+
   function jumpToCameraIndex(idx, instant = true) {
     const c = CAM_DATA.cameras[idx];
     if (!c) return;
+    trajPos = idx;
     camSelect.value = idx;
     trajSlider.value = idx;
     trajLabel.textContent = `Camera ${idx + 1} / ${CAM_DATA.cameras.length}: ${c.name}`;
@@ -1158,34 +1437,43 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     return idx >= 0;
   }
 
-  camSelect.addEventListener("change", e => jumpToCameraIndex(parseInt(e.target.value, 10), false));
-  trajSlider.addEventListener("input", e => jumpToCameraIndex(parseInt(e.target.value, 10), true));
+  camSelect.addEventListener("change", e => {
+    stopTrajectory();
+    jumpToCameraIndex(parseInt(e.target.value, 10), false);
+    if (window.innerWidth <= 900) setPanelCollapsed(true);
+  });
+  trajSlider.addEventListener("input", e => {
+    stopTrajectory();
+    jumpToCameraIndex(parseInt(e.target.value, 10), true);
+  });
 
-  let playingTraj = false;
-  let trajTimer = 0;
-  const btnPlay = document.getElementById("btnPlayTraj");
   btnPlay.addEventListener("click", () => {
     playingTraj = !playingTraj;
-    btnPlay.classList.toggle("active", playingTraj);
-    btnPlay.innerHTML = playingTraj ? "&#9646;&#9646; Pause Trajectory" : "&#9654; Play 4D Trajectory";
+    if (playingTraj) trajPos = parseFloat(trajSlider.value) || 0.0;
+    updatePlayButtonUI();
   });
 
-  document.getElementById("modeOrbit").addEventListener("click", () => {
-    camState.mode = "orbit";
-    document.getElementById("modeOrbit").classList.add("active");
-    document.getElementById("modeWalk").classList.remove("active");
-  });
-  document.getElementById("modeWalk").addEventListener("click", () => {
-    camState.mode = "walk";
-    document.getElementById("modeWalk").classList.add("active");
-    document.getElementById("modeOrbit").classList.remove("active");
-  });
+  const btnQuickWalk = document.getElementById("btnQuickWalk");
+  function setNavMode(mode) {
+    camState.mode = mode === "walk" ? "walk" : "orbit";
+    const isWalk = camState.mode === "walk";
+    document.getElementById("modeOrbit").classList.toggle("active", !isWalk);
+    document.getElementById("modeWalk").classList.toggle("active", isWalk);
+    document.body.classList.toggle("mode-walk", isWalk);
+    btnQuickWalk.classList.toggle("active", isWalk);
+    btnQuickWalk.textContent = isWalk ? "Orbit" : "Walk";
+  }
+
+  document.getElementById("modeOrbit").addEventListener("click", () => setNavMode("orbit"));
+  document.getElementById("modeWalk").addEventListener("click", () => setNavMode("walk"));
+  btnQuickWalk.addEventListener("click", () => setNavMode(camState.mode === "walk" ? "orbit" : "walk"));
 
   // Mouse Orbit / Pan / Zoom / 3D Ray-Picked Double-Click Focus
   let dragMode = null;
   let lastMouse = [0, 0];
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   canvas.addEventListener("mousedown", e => {
+    stopTrajectory();
     lastMouse = [e.clientX, e.clientY];
     if (e.button === 2 || e.shiftKey) dragMode = "pan";
     else if (e.button === 0) dragMode = "orbit";
@@ -1217,6 +1505,7 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
 
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
+    stopTrajectory();
     const factor = Math.exp(e.deltaY * 0.0011);
     camState.dist = Math.max(0.06, Math.min(4.5, camState.dist * factor));
     updateEyeFromSpherical();
@@ -1224,18 +1513,19 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
   }, { passive: false });
 
   const focusRingEl = document.getElementById("focusRing");
-  canvas.addEventListener("dblclick", e => {
+  function focusAtClientPoint(clientX, clientY) {
+    stopTrajectory();
     // 1. Trigger pulse ring feedback
-    focusRingEl.style.left = e.clientX + "px";
-    focusRingEl.style.top = e.clientY + "px";
+    focusRingEl.style.left = clientX + "px";
+    focusRingEl.style.top = clientY + "px";
     focusRingEl.classList.remove("pulse");
     void focusRingEl.offsetWidth;
     focusRingEl.classList.add("pulse");
 
-    // 2. Build world ray at click pixel
+    // 2. Build world ray at click/tap pixel
     const rect = canvas.getBoundingClientRect();
-    const ndcX = ((e.clientX - rect.left) / rect.width) * 2.0 - 1.0;
-    const ndcY = 1.0 - ((e.clientY - rect.top) / rect.height) * 2.0;
+    const ndcX = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
+    const ndcY = 1.0 - ((clientY - rect.top) / rect.height) * 2.0;
     const aspect = rect.width / rect.height;
     const tanH = Math.tan((camState.fovDeg * Math.PI) / 360.0);
     const fwd = norm(sub(camState.target, camState.eye));
@@ -1272,7 +1562,110 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
       newTarget[2] + newDist * cp * cy
     ];
     flyToPose(newEye, newTarget, [0, 1, 0], camState.fovDeg, false);
-  });
+  }
+
+  canvas.addEventListener("dblclick", e => focusAtClientPoint(e.clientX, e.clientY));
+
+  // Multi-touch Orbit (1-finger), Pinch-Zoom + Pan (2-finger) & Double-Tap Focus
+  let touchMode = null;
+  let lastTouch = [0, 0];
+  let touchStartPos = [0, 0];
+  let touchMoved = false;
+  let lastPinchDist = 0;
+  let lastPinchMid = [0, 0];
+  let lastTapTime = 0;
+  let lastTapPos = [0, 0];
+
+  function getPinchStats(touches) {
+    const a = touches[0], b = touches[1];
+    return {
+      dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      mid: [(a.clientX + b.clientX) * 0.5, (a.clientY + b.clientY) * 0.5]
+    };
+  }
+
+  canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      touchMode = "orbit";
+      const t = e.touches[0];
+      lastTouch = [t.clientX, t.clientY];
+      touchStartPos = [t.clientX, t.clientY];
+      touchMoved = false;
+    } else if (e.touches.length >= 2) {
+      stopTrajectory();
+      document.body.classList.add("mobile-interacting");
+      touchMode = "pinch";
+      touchMoved = true;
+      const st = getPinchStats(e.touches);
+      lastPinchDist = st.dist;
+      lastPinchMid = st.mid;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", e => {
+    e.preventDefault();
+    if (e.touches.length === 1 && touchMode === "orbit") {
+      const t = e.touches[0];
+      const dx = t.clientX - lastTouch[0];
+      const dy = t.clientY - lastTouch[1];
+      lastTouch = [t.clientX, t.clientY];
+      if (!touchMoved && Math.hypot(t.clientX - touchStartPos[0], t.clientY - touchStartPos[1]) > 6) {
+        touchMoved = true;
+        stopTrajectory();
+        document.body.classList.add("mobile-interacting");
+      }
+      if (touchMoved) {
+        camState.yaw -= dx * 0.0065;
+        camState.pitch = Math.max(-0.25, Math.min(1.54, camState.pitch + dy * 0.0065));
+        updateEyeFromSpherical();
+        markViewDirty();
+      }
+    } else if (e.touches.length >= 2) {
+      const st = getPinchStats(e.touches);
+      if (lastPinchDist > 5 && st.dist > 5) {
+        camState.dist = Math.max(0.06, Math.min(4.5, camState.dist * (lastPinchDist / st.dist)));
+        updateEyeFromSpherical();
+      }
+      const dx = st.mid[0] - lastPinchMid[0];
+      const dy = st.mid[1] - lastPinchMid[1];
+      const fwd = norm(sub(camState.target, camState.eye));
+      const right = norm(cross(fwd, camState.up));
+      const upOrtho = cross(right, fwd);
+      const spd = camState.dist * 0.0018;
+      const move = add(scaleV(right, -dx * spd), scaleV(upOrtho, dy * spd));
+      camState.eye = add(camState.eye, move);
+      camState.target = add(camState.target, move);
+      camState.exactPose = false;
+      markViewDirty();
+      lastPinchDist = st.dist;
+      lastPinchMid = st.mid;
+    }
+  }, { passive: false });
+
+  const endTouch = e => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      touchMode = "orbit";
+      lastTouch = [e.touches[0].clientX, e.touches[0].clientY];
+      touchMoved = true;
+    } else if (e.touches.length === 0) {
+      if (!touchMoved && e.changedTouches.length === 1) {
+        const t = e.changedTouches[0];
+        const now = performance.now();
+        if (now - lastTapTime < 320 && Math.hypot(t.clientX - lastTapPos[0], t.clientY - lastTapPos[1]) < 32) {
+          lastTapTime = 0;
+          focusAtClientPoint(t.clientX, t.clientY);
+        } else {
+          lastTapTime = now;
+          lastTapPos = [t.clientX, t.clientY];
+        }
+      }
+      touchMode = null;
+    }
+  };
+  canvas.addEventListener("touchend", endTouch, { passive: false });
+  canvas.addEventListener("touchcancel", endTouch, { passive: false });
 
   // Keyboard & Virtual Joystick movement
   const keysDown = new Set();
@@ -1288,7 +1681,7 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     const rect = joyEl.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const maxR = 28;
+    const maxR = Math.max(20, rect.width * 0.30);
     let dx = clientX - cx, dy = clientY - cy;
     const len = Math.hypot(dx, dy);
     if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
@@ -1296,9 +1689,12 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     joyVec = [dx / maxR, dy / maxR];
   }
   joyEl.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    stopTrajectory();
     joyActive = true; joyEl.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY);
   });
-  joyEl.addEventListener("pointermove", e => { if (joyActive) updateJoy(e.clientX, e.clientY); });
+  joyEl.addEventListener("pointermove", e => { if (joyActive) { e.preventDefault(); updateJoy(e.clientX, e.clientY); } });
   const endJoy = () => { joyActive = false; joyVec = [0, 0]; joyKnob.style.transform = "translate(0px, 0px)"; };
   joyEl.addEventListener("pointerup", endJoy);
   joyEl.addEventListener("pointercancel", endJoy);
@@ -1306,10 +1702,14 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
   // ---------------------------------------------------------------------------
   // 6. Main Render Loop + Compass + FPS + Automation API
   // ---------------------------------------------------------------------------
+  const isTouchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   function resizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
-    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    const isMobileViewport = isTouchDevice || window.innerWidth <= 900;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2.0);
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const w = Math.max(1, Math.floor(vw * dpr));
+    const h = Math.max(1, Math.floor(vh * dpr));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -1317,12 +1717,15 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     }
   }
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCanvas);
   resizeCanvas();
 
   let prevTime = performance.now();
   let isInitialized = false;
   let fpsCount = 0;
   let fpsLast = performance.now();
+  let lastShownTrajIdx = -1;
   const compassNeedleEl = document.getElementById("compassNeedle");
   const fpsBadgeEl = document.getElementById("fpsBadge");
 
@@ -1343,12 +1746,32 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
       if (rawT >= 1.0) flyAnim = null;
     }
 
-    if (playingTraj) {
-      trajTimer += dt;
-      if (trajTimer >= 0.14) {
-        trajTimer = 0;
-        const nextIdx = (parseInt(trajSlider.value, 10) + 1) % CAM_DATA.cameras.length;
-        jumpToCameraIndex(nextIdx, true);
+    if (playingTraj && CAM_DATA.cameras.length > 1) {
+      const total = CAM_DATA.cameras.length;
+      const curIdx = Math.floor(trajPos) % total;
+      const cCur = CAM_DATA.cameras[curIdx];
+      const baseRate = cCur.is_still ? 0.85 : 2.60;
+      trajPos = (trajPos + dt * baseRate * trajSpeed) % total;
+      const i0 = Math.floor(trajPos) % total;
+      const i1 = (i0 + 1) % total;
+      const rawFrac = trajPos - Math.floor(trajPos);
+      const c0 = CAM_DATA.cameras[i0];
+      const c1 = CAM_DATA.cameras[i1];
+      const t = c0.is_still ? (rawFrac * rawFrac * (3.0 - 2.0 * rawFrac)) : rawFrac;
+
+      const eye = lerpV(c0.pos, c1.pos, t);
+      const target = lerpV(c0.target, c1.target, t);
+      const upRaw = lerpV(c0.up, c1.up, t);
+      const upLen = Math.hypot(upRaw[0], upRaw[1], upRaw[2]);
+      const up = upLen > 1e-4 ? [upRaw[0] / upLen, upRaw[1] / upLen, upRaw[2] / upLen] : [0, 1, 0];
+      const fov = c0.fov_deg + (c1.fov_deg - c0.fov_deg) * t;
+      setCameraPose(eye, target, up, fov, true);
+
+      if (i0 !== lastShownTrajIdx) {
+        lastShownTrajIdx = i0;
+        camSelect.value = i0;
+        trajSlider.value = i0;
+        trajLabel.textContent = `Camera ${i0 + 1} / ${total}: ${c0.name}`;
       }
     }
 
@@ -1361,6 +1784,7 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
     if (keysDown.has("q")) upInput -= 1;
 
     if (Math.abs(fwdInput) > 0.02 || Math.abs(rightInput) > 0.02 || Math.abs(upInput) > 0.02) {
+      stopTrajectory();
       flyAnim = null;
       const f = norm([camState.target[0] - camState.eye[0], 0, camState.target[2] - camState.eye[2]]);
       const r = norm(cross(f, [0, 1, 0]));
@@ -1465,11 +1889,23 @@ I9kLvjK8jroZVlG+m3ZXFUkcPp2MHlYhxJ4xIWEnwT4/qkC+tQZ9O+YWUD8xHzQeVRCrECwRGxsSl7YZ
       syncSlidersUI();
       needsRender = true;
     },
-    setPanelCollapsed: (collapsed) => {
-      panelLeft.classList.toggle("collapsed", collapsed);
-      document.body.classList.toggle("panel-collapsed", collapsed);
-      btnTogglePanel.textContent = collapsed ? "Show Controls" : "Hide Controls";
+    setPanelCollapsed: (collapsed) => setPanelCollapsed(collapsed),
+    setNavMode: (mode) => setNavMode(mode),
+    setPlaybackRate: (rate) => setPlaybackRate(rate),
+    getPlaybackRate: () => trajSpeed,
+    setTrajectoryPlaying: (play) => {
+      playingTraj = !!play;
+      if (playingTraj) trajPos = parseFloat(trajSlider.value) || 0.0;
+      updatePlayButtonUI();
     },
+    getCameraState: () => ({
+      eye: [...camState.eye],
+      target: [...camState.target],
+      dist: camState.dist,
+      yaw: camState.yaw,
+      pitch: camState.pitch,
+      mode: camState.mode
+    }),
     setCleanCapture: (clean) => {
       document.body.classList.toggle("clean-capture", clean);
     },
